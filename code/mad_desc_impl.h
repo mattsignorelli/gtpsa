@@ -41,7 +41,7 @@ enum { DESC_WARN_MONO  = 1000000, // warn if tpsa can have 1e6 coefs or more
 #define TPSA_STRICT  1 // see calls to update
 #define TPSA_DEBUG   0 // 0-2: print fname in/out, call mad_tpsa_debug, more I/O
 #define DESC_DEBUG   0 // 0-4: print debug info during descriptor construction
-#define DESC_USE_TMP 1 // 0: use new, 1: use TMP
+#define DESC_USE_TMP 0 // 0: use new, 1: use TMP
 
 // --- types ------------------------------------------------------------------o
 
@@ -49,6 +49,7 @@ struct desc_ { // warning: must be identical to LuaJIT def (see mad_gtpsa.mad)
   int   id;          // index in list of registered descriptors
   int   nn, nv, np;  // #variables, #parameters, nn=nv+np <= 100000
   ord_t mo, po, sh;  // max order of vars & params, shared with id or -1
+  ord_t vo, ko;      // max order of vars, max order of params cross terms
   const ord_t *no;   // orders of each vars & params, no[nn]
               // end of compatibility with LuaJIT FFI
 

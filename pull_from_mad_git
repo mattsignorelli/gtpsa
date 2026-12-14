@@ -6,7 +6,7 @@ git clone https://github.com/MethodicalAcceleratorDesign/MAD-NG.git
 
 #
 rm -rf code/* tests/*
-cp -a MAD-NG/src/mad_*.[hc] MAD-NG/src/mad_*.tc MAD-NG/src/sse  code/
+cp -a MAD-NG/src/mad_*.[hc] MAD-NG/src/sse  code/  # (no mad_*.tc files since 2026)
 #cp -a MAD-NG/src/libgtpsa/* 
 #mv tests/gtpsa.f90 code/
 
@@ -17,8 +17,16 @@ rm code/mad_main.c code/mad_fft.c code/mad_nlopt.[hc] code/mad_ver.h
 cp MAD-NG/src/libnlopt/mad_log.c code/
 
 # After pulling, remember to delete micado/other unnecessary orbit correction 
-# code from mad_mat.c !!
-# Also set DESC_USE_TMP = 1 in mad_desc_impl.h
+# code from mad_mat.c !! (the "-- Orbit Correction --" section up to, but not
+# including, the "-- Survey Misalignments --" section that follows it)
+# Add any new mad_*.c file to CMakeLists.txt (e.g. mad_mfun.c), and check the
+# changes of the public headers (mad_desc.h, mad_tpsa.h, mad_ctpsa.h, structs
+# in mad_desc_impl.h) against the low-level wrappers of GTPSA.jl
+# (test/compare_MAD.jl). A changed signature needs a new major version of
+# GTPSA_jll, so that released GTPSA.jl versions cannot load it.
+# Keep DESC_USE_TMP = 0 in mad_desc_impl.h (MAD-NG's default): with 1, the C
+# temporaries are chosen by omp_get_thread_num(), which is 0 in every thread that
+# OpenMP did not start, so all Julia threads would share them.
 # Also you must change the tpsa structs in mad_tpsa_impl.h and mad_ctpsa_impl.h
 # to NOT use flexible array members by changing coef[] to *coef and 
 # in mad_tpsa.c modify FUN(newd) line:

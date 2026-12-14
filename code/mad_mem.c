@@ -52,8 +52,8 @@ void   (mad_free   ) (void*  ptr_)             { free(ptr_); }
 
 // utils
 size_t  mad_mcollect (void)                    { return 0; }
-size_t  mad_mcached  (log_t)                   { return 0; }
-void    mad_mdump    (FILE*)                   {         ; }
+size_t  mad_mcached  (log_t _)                 { return 0; (void)_; }
+void    mad_mdump    (FILE* _)                 {           (void)_; }
 
 // --- generational allocator -------------------------------------------------o
 
@@ -197,8 +197,9 @@ void
 void*
 (mad_calloc) (size_t ecount, size_t esize)
 {
+  ensure(!esize || ecount <= SIZE_MAX/esize, "invalid calloc size (overflow)");
   size_t size = ecount * esize;
-  void  *ptr  = (mad_malloc)(size);
+  void  *ptr  = mad_malloc(size);
   return ptr ? memset(ptr, 0, size) : NULL;
 }
 

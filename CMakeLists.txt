@@ -28,6 +28,7 @@ add_library(gtpsa SHARED
   code/mad_log.c
   code/mad_mat.c
   code/mad_mem.c
+  code/mad_mfun.c
   code/mad_mono.c
   code/mad_num.c
   code/mad_poly.c

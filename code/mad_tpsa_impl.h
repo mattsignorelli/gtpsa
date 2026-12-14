@@ -55,6 +55,16 @@ struct tpsa_ {  // warning: must be identical to LuaJIT def (see mad_gtpsa.mad)
 
 // --- helpers ----------------------------------------------------------------o
 
+// domain error of a function: an error, or when mad_tpsa_dnan is set, the result c is NaN (as for a
+// number) and the message of the first one is kept in mad_tpsa_dmsg (track: the damap is then lost
+// as a particle with NaN coordinates, see madl_track.mad)
+#define ensure_dom(cond,c,...) \
+  do { if (__builtin_expect(!(cond),0)) { \
+    ensure(mad_tpsa_dnan, __VA_ARGS__); \
+    if (!mad_tpsa_dcnt++) snprintf(mad_tpsa_dmsg, sizeof mad_tpsa_dmsg, __VA_ARGS__); \
+    FUN(setval)(c,NAN); return; \
+  } } while (0)
+
 // loop to scan non-zero homogeneous polynomials (doesn't include coef[0]!)
 #define TPSA_SCAN(  ...)   MKNAME(TPSA_SCAN_ ,NARG(__VA_ARGS__))(__VA_ARGS__)
 #define TPSA_SCAN_O(...)   MKNAME(TPSA_SCAN_O,NARG(__VA_ARGS__))(__VA_ARGS__)
@@ -125,6 +135,11 @@ mad_tpsa_nzero0 (tpsa_t *t, ord_t lo, ord_t hi, log_t upt)
   if (lo > hi) return -1;
   const idx_t *o2i = t->d->ord2idx;
   idx_t i = o2i[lo], ni = o2i[hi+1]-1;
+  if (!upt) { // read-only query: no sentinel in a shared input
+    for (; i <= ni; ++i) if (t->coef[i]) return i;
+    return -1;
+  }
+  if (i > ni) { t->lo = 1, t->hi = 0; return -1; }
   num_t c = t->coef[ni]; t->coef[ni] = 1; // set stopper
   while (!t->coef[i]) ++i;
   t->coef[ni] = c;                        // restore value
@@ -142,8 +157,13 @@ mad_tpsa_nzero0r (tpsa_t *t, ord_t lo, ord_t hi, log_t upt)
 {
   assert(t);
   const idx_t *o2i = t->d->ord2idx;
-  for (ord_t o = hi; o >= lo; o--) {
+  for (int o = hi; o >= lo; o--) { // int: lo may be 0
     idx_t i = o2i[o], ni = o2i[o+1]-1;
+    if (i > ni) continue;
+    if (!upt) {
+      for (; i <= ni; ++i) if (t->coef[i]) return i;
+      continue;
+    }
     num_t c = t->coef[ni]; t->coef[ni] = 1; // set stopper
     while (!t->coef[i]) ++i;
     t->coef[ni] = c;                        // restore value

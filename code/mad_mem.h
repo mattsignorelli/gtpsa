@@ -84,11 +84,18 @@ mad_mcheck (str_t loc, void *ptr_, size_t sz)
   return ptr_;
 }
 
+// GTPSA.jl: the transient allocations (temporary buffers, TPSs created by the library) are
+// registered per thread, so that mad_error can free those of the failing call before the
+// error handler unwinds it (mad_log.c). mad_tmp_track returns p.
+void* mad_tmp_track  (void *p);
+void  mad_tmp_untrack(const void *p);
+void  mad_tmp_release(void);
+
 #undef  mad_alloc_tmp
 #define mad_alloc_tmp(T,NAME,L) \
   T NAME##_local_tmp__[sizeof(T)*(L) < 8192 ? MAX(1,L) : 1]; \
   T *NAME = (sizeof(T)*(L) < 8192 ? \
-             NAME##_local_tmp__ : mad_malloc(sizeof(T)*(L)) )
+             NAME##_local_tmp__ : mad_tmp_track(mad_malloc(sizeof(T)*(L))) )
 
 #undef  mad_calloc_tmp
 #define mad_calloc_tmp(T,NAME,L) \
@@ -96,7 +103,7 @@ mad_mcheck (str_t loc, void *ptr_, size_t sz)
 
 #undef  mad_free_tmp
 #define mad_free_tmp(NAME) \
-  (NAME != NAME##_local_tmp__ ? mad_free(NAME) : (void)0)
+  (NAME != NAME##_local_tmp__ ? mad_tmp_untrack(NAME), mad_free(NAME) : (void)0)
 
 // --- end --------------------------------------------------------------------o
 

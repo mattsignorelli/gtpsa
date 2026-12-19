@@ -132,12 +132,17 @@ hpoly_idx (idx_t ib, idx_t ia, ssz_t ia_size)
 #define REL_TMPC(t) mad_ctpsa_reltmp (t, __func__)
 #define REL_TMPR(t)  mad_tpsa_reltmp (t, __func__)
 #else
-#define GET_TMPX(t)          FUN(new)(          t, mad_tpsa_same)
-#define REL_TMPX(t)          FUN(del)(          t)
-#define GET_TMPC(t)     mad_ctpsa_new((ctpsa_t*)t, mad_tpsa_same)
-#define GET_TMPR(t)      mad_tpsa_new( (tpsa_t*)t, mad_tpsa_same)
-#define REL_TMPC(t)     mad_ctpsa_del(          t)
-#define REL_TMPR(t)      mad_tpsa_del(          t)
+// GTPSA.jl: temporaries from a per-thread cache (mad_log.c), reset at an error
+struct tpsa_* mad_tpsa_tmpget (const void *t);
+struct ctpsa_* mad_ctpsa_tmpget(const void *t);
+void mad_tpsa_tmprel (struct  tpsa_ *t);
+void mad_ctpsa_tmprel(struct ctpsa_ *t);
+#define GET_TMPX(t)       FUN(tmpget)(t)
+#define REL_TMPX(t)       FUN(tmprel)(t)
+#define GET_TMPC(t)       mad_ctpsa_tmpget(t)
+#define GET_TMPR(t)       mad_tpsa_tmpget (t)
+#define REL_TMPC(t)       mad_ctpsa_tmprel(t)
+#define REL_TMPR(t)       mad_tpsa_tmprel (t)
 #endif // DESC_USE_TMP
 
 // --- end --------------------------------------------------------------------o

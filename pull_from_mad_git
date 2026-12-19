@@ -13,8 +13,9 @@ cp -a MAD-NG/src/mad_*.[hc] MAD-NG/src/sse  code/  # (no mad_*.tc files since 20
 # remove files not needed
 rm code/mad_main.c code/mad_fft.c code/mad_nlopt.[hc] code/mad_ver.h
 
-# add files needed to replace MAD core dependencies. Currently this is mad_log.c.
-cp MAD-NG/src/libnlopt/mad_log.c code/
+# add files needed to replace MAD core dependencies. Currently this is mad_log.c (the copy
+# of MAD-NG for the standalone library).
+cp MAD-NG/src/libgtpsa/mad_log.c code/
 
 # After pulling, remember to delete micado/other unnecessary orbit correction 
 # code from mad_mat.c !! (the "-- Orbit Correction --" section up to, but not
@@ -26,11 +27,21 @@ cp MAD-NG/src/libnlopt/mad_log.c code/
 # GTPSA_jll, so that released GTPSA.jl versions cannot load it.
 # Keep DESC_USE_TMP = 0 in mad_desc_impl.h (MAD-NG's default): with 1, the C
 # temporaries are chosen by omp_get_thread_num(), which is 0 in every thread that
-# OpenMP did not start, so all Julia threads would share them.
-# Also you must change the tpsa structs in mad_tpsa_impl.h and mad_ctpsa_impl.h
-# to NOT use flexible array members by changing coef[] to *coef and 
-# in mad_tpsa.c set it after the malloc in FUN(newd), the coefficients staying
-# in the same block as the struct:
-# T *r = mad_malloc(sizeof(T) + d->ord2idx[mo+1] * sizeof(NUM)); assert(r);
-# r->coef = (NUM*)(r+1); // coefficients in the same block, after the struct
+# OpenMP did not start, so all Julia threads would share them. (With 1, -flto also gave
+# wrong results in the BinaryBuilder macOS and Windows builds, GTPSA.jl issue #111; with 0
+# the library is built with -flto, see CMakeLists.txt.)
+# The tpsa structs keep MAD-NG's flexible array member coef[]: GTPSA.jl allocates the
+# memory of a TPS in Julia and initializes it with mad_tpsa_init/mad_ctpsa_init.
+# GTPSA.jl additions (keep them from the previous version; scripts in the GTPSA.jl v2 work:
+# patch_tmpreg.py, patch_tmpcache.py):
+# - code/mad_log.c: `void (*mad_error_handler)(str_t msg)`; mad_error formats the message,
+#   calls mad_tmp_release() and the handler when it is set and !omp_in_parallel() (the
+#   handler throws a Julia exception, so it does not return); the per-thread registry of
+#   transient allocations (mad_tmp_track/untrack/release) and the per-thread cache of the
+#   temporaries (mad_tpsa_tmpget/tmprel, mad_ctpsa_tmpget/tmprel).
+# - code/mad_mem.h: declarations of mad_tmp_*, mad_alloc_tmp's heap branch registered
+#   (mad_tmp_track), mad_free_tmp unregisters.
+# - code/mad_tpsa.c: FUN(newd) registers (mad_tmp_track), FUN(del) unregisters.
+# - code/mad_desc_impl.h: with DESC_USE_TMP = 0, GET_TMPX/REL_TMPX/GET_TMPC/GET_TMPR/
+#   REL_TMPC/REL_TMPR use the cache (mad_*_tmpget/tmprel) instead of new/del.
 # You will also need to add #include <stdlib.h> to the top of mad_tpsa_io.c

@@ -3,27 +3,27 @@
 using BinaryBuilder, Pkg
 
 name = "GTPSA"
-version = v"1.3.2"
+version = v"2.0.0"
 
 # Collection of sources required to complete build
 sources = [
-    GitSource("https://github.com/mattsignorelli/gtpsa.git", "22c732c338a888c5c8cfd800bf1576b826e1db77")
+    GitSource("https://github.com/mattsignorelli/gtpsa.git", "54c3cb740a2da92817ab9dd531bdec6fdd472bae")
 ]
 
 # Bash recipe for building across all platforms
+# GCC >=11 is necessary because the source code uses the two-argument version
+# of the attribute malloc, see https://github.com/mattsignorelli/gtpsa/blob/394a20847b869a842c6a89f2af1a889c3a1c2813/code/mad_mem.h#L73-L75 (also unsupported by clang)
+# Furthermore, GCC >= 12.1 is also required because 11.1.0 throws an internal compiler error
+# when trying to compile GTPSA_jll  >= v1.6.1
 script = raw"""
-cd $WORKSPACE/srcdir
-cd gtpsa/
-cmake . -DCMAKE_INSTALL_PREFIX=$prefix -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TARGET_TOOLCHAIN%.*}_gcc.cmake -DCMAKE_BUILD_TYPE=Release
-make -j${nproc}
-make install
+cd $WORKSPACE/srcdir/gtpsa
+cmake -B $WORKSPACE/build -S . -DCMAKE_INSTALL_PREFIX=$prefix -DCMAKE_TOOLCHAIN_FILE=${CMAKE_TARGET_TOOLCHAIN%.*}_gcc.cmake -DCMAKE_BUILD_TYPE=Release -DGTPSA_LBT=ON
+cmake --build $WORKSPACE/build --parallel ${nproc}
+cmake --install $WORKSPACE/build
 """
 
 # These are the platforms we will build for by default, unless further
-# The code does not compile on FreeBSD due to an error with __builtin_tgmath
-platforms = [supported_platforms()[13]] # Linux x86 
-#filter!(!Sys.isfreebsd, platforms)
-
+platforms = supported_platforms()
 
 # The products that we will ensure are always built
 products = [
@@ -31,6 +31,11 @@ products = [
 ]
 
 # Dependencies that must be installed before this package can be built
-dependencies = [Dependency(PackageSpec(name="OpenBLAS32_jll", uuid="656ef2d0-ae68-5445-9ca0-591084a874a2"))]
+dependencies = [
+    Dependency(PackageSpec(name="libblastrampoline_jll", uuid="8e850b90-86db-534c-a0d3-1478176c7d93"); compat="5.4.0"),
+    # For libgomp
+    Dependency(PackageSpec(name="CompilerSupportLibraries_jll", uuid="e66e0078-7015-5450-92f7-15fbd957f2ae"))
+]
+
 # Build the tarballs, and possibly a `build.jl` as well.
-build_tarballs(ARGS, name, version, sources, script, platforms, products, dependencies; julia_compat="1.6", preferred_gcc_version = v"11.1.0")
+build_tarballs(ARGS, name, version, sources, script, platforms, products, dependencies; julia_compat="1.10", preferred_gcc_version = v"12.1.0")

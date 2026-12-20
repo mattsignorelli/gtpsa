@@ -44,4 +44,8 @@ cp MAD-NG/src/libgtpsa/mad_log.c code/
 # - code/mad_tpsa.c: FUN(newd) registers (mad_tmp_track), FUN(del) unregisters.
 # - code/mad_desc_impl.h: with DESC_USE_TMP = 0, GET_TMPX/REL_TMPX/GET_TMPC/GET_TMPR/
 #   REL_TMPC/REL_TMPR use the cache (mad_*_tmpget/tmprel) instead of new/del.
+# - code/gtpsa_lapack64.c, code/gtpsa_freebsd.h: files of ours, not in MAD-NG (the rm above deletes
+#   them). The first has the LAPACK functions that the TPSA functions use through mad_mat.c
+#   (gesv, gelsy, gelsd): if they use others, add them there (Julia's libblastrampoline only
+#   provides functions with 64-bit integers, others silently do nothing).
 # You will also need to add #include <stdlib.h> to the top of mad_tpsa_io.c

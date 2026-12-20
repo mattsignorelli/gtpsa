@@ -45,8 +45,24 @@ add_library(gtpsa SHARED
   code/mad_vec.c
 )
 
-# Find LAPACK
-find_package(LAPACK REQUIRED)
-target_link_libraries(gtpsa PUBLIC ${LAPACK_LIBRARIES})
+if (UNIX)
+  target_link_libraries(gtpsa PRIVATE m)
+endif()
+
+# Declarations missing in FreeBSD's <complex.h>
+if (CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+  target_compile_options(gtpsa PRIVATE -include ${CMAKE_CURRENT_SOURCE_DIR}/code/gtpsa_freebsd.h)
+endif()
+
+# LAPACK: libblastrampoline (for Julia) or any library with 32-bit integers
+option(GTPSA_LBT "Link to Julia's libblastrampoline" OFF)
+if (GTPSA_LBT)
+  find_library(LBT NAMES blastrampoline blastrampoline-5 REQUIRED)
+  target_sources(gtpsa PRIVATE code/gtpsa_lapack64.c)
+  target_link_libraries(gtpsa PUBLIC ${LBT})
+else()
+  find_package(LAPACK REQUIRED)
+  target_link_libraries(gtpsa PUBLIC ${LAPACK_LIBRARIES})
+endif()
 
 install(TARGETS gtpsa LIBRARY DESTINATION lib)

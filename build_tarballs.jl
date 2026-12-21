@@ -7,6 +7,7 @@ version = v"2.0.0"
 
 # Collection of sources required to complete build
 sources = [
+    # The GTPSA library of MAD-NG, with a CMake build and the changes needed for Julia
     GitSource("https://github.com/mattsignorelli/gtpsa.git", "54c3cb740a2da92817ab9dd531bdec6fdd472bae")
 ]
 
@@ -33,8 +34,9 @@ products = [
 # Dependencies that must be installed before this package can be built
 dependencies = [
     Dependency(PackageSpec(name="libblastrampoline_jll", uuid="8e850b90-86db-534c-a0d3-1478176c7d93"); compat="5.4.0"),
-    # For libgomp
-    Dependency(PackageSpec(name="CompilerSupportLibraries_jll", uuid="e66e0078-7015-5450-92f7-15fbd957f2ae"))
+    # For libgomp, also on macOS and FreeBSD: the source needs GCC on every platform (see above).
+    # Julia 1.10.0 ships 1.0.5; 1.1.2 is the oldest version with aarch64 FreeBSD and riscv64
+    Dependency(PackageSpec(name="CompilerSupportLibraries_jll", uuid="e66e0078-7015-5450-92f7-15fbd957f2ae"), v"1.1.2"; compat="1.0.5")
 ]
 
 # Build the tarballs, and possibly a `build.jl` as well.
